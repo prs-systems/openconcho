@@ -16,25 +16,14 @@ server {
     # is rendered by the entrypoint into conf.d from the container's own DNS, so it
     # works on both user-defined networks (127.0.0.11) and the default bridge.
 
-    # Header-driven same-origin proxy: the browser names the Honcho upstream per
-    # request via X-Honcho-Upstream, so the browser never makes a cross-origin call.
-    # $allow_upstream is provided by the allowlist map in conf.d (entrypoint-rendered).
-    location ^~ /api/ {
-        set $upstream $http_x_honcho_upstream;
-        if ($upstream = "") {
-            add_header X-Honcho-Proxy-Reject "no-upstream" always;
-            return 421;
-        }
-        if ($allow_upstream = 0) {
-            add_header X-Honcho-Proxy-Reject "allowlist" always;
-            return 403;
-        }
-        rewrite ^/api/(.*)$ /$1 break;
-        proxy_pass               $upstream;
-        proxy_ssl_server_name    on;
-        proxy_set_header Host    $proxy_host;
-        proxy_set_header X-Honcho-Upstream "";
-    }
+    # Applies to all HTTPS upstreams. The fixed route overrides the certificate
+    # name explicitly, because its DNS dial address is not the logical origin.
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+    include /tmp/openconcho-proxy.conf;
 
     # Runtime config — regenerated per container start, must never be cached.
     location = /config.js {

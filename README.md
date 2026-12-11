@@ -114,6 +114,9 @@ profiles: `make up` runs the `dev` profile (`build: .`), `make prod` runs the
 (comma-separated host globs) for when you expose the proxy. Full details and env
 vars are in [`docs/docker.md`](docs/docker.md).
 
+For a fixed HTTPS upstream and explicit workspace JWT onboarding, see the
+[read-only scoped Honcho preview](docker/scoped-honcho.md).
+
 ### Kubernetes (Helm)
 
 The chart is published as an OCI artifact to GHCR on every tagged release.
