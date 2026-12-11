@@ -1,0 +1,35 @@
+# The only staging read. POST is required by Honcho but the body and page are
+# fixed; neither a workspace get-or-create nor arbitrary peers filters are sent.
+location ~ "^/api/v3/workspaces/(?<scoped_workspace>[A-Za-z0-9_-]{1,128})/peers/list$" {
+    access_log off;
+    add_header Cache-Control "no-store" always;
+    if ($request_method != POST) { return 405; }
+    if ($http_x_honcho_upstream != "https://${OPENCONCHO_SCOPED_HONCHO_HOST}") { return 421; }
+    if ($http_authorization = "") { return 401; }
+
+    client_max_body_size 1k;
+    set $honcho_dial ${OPENCONCHO_SCOPED_HONCHO_DIAL_HOST};
+    proxy_pass https://$honcho_dial:443/v3/workspaces/$scoped_workspace/peers/list?page=1&size=20;
+    proxy_ssl_name ${OPENCONCHO_SCOPED_HONCHO_HOST};
+    proxy_ssl_session_reuse off;
+    proxy_set_header Host ${OPENCONCHO_SCOPED_HONCHO_HOST};
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Content-Type application/json;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
+    proxy_set_body '{}';
+    proxy_hide_header Set-Cookie;
+    proxy_hide_header Cache-Control;
+    proxy_ignore_headers X-Accel-Redirect Set-Cookie;
+    proxy_redirect off;
+    proxy_intercept_errors on;
+    error_page 301 302 303 307 308 = @scoped_redirect_denied;
+}
+
+location @scoped_redirect_denied {
+    add_header Cache-Control "no-store" always;
+    return 502;
+}
+
+location = /api { return 403; }
+location /api/ { return 403; }

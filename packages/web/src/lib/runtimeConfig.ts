@@ -1,5 +1,10 @@
 const GLOBAL_KEY = "__OPENCONCHO_DEFAULT_HONCHO_URL__";
 
+export function runtimeScopedOrigin(): string | null {
+	const origin = (globalThis as Record<string, unknown>).__OPENCONCHO_SCOPED_HONCHO_ORIGIN__;
+	return typeof origin === "string" && origin.startsWith("https://") ? origin : null;
+}
+
 /**
  * Runtime-injected default Honcho base URL for container deployments.
  *

@@ -2,9 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { ScopedWorkspace } from "./components/workspaces/ScopedWorkspace";
 import { DemoProvider } from "./context/DemoContext";
 import { MetadataProvider } from "./context/MetadataContext";
 import { initDeepLinks } from "./lib/deep-link";
+import { runtimeScopedOrigin } from "./lib/runtimeConfig";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 
@@ -30,19 +32,24 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-void initDeepLinks(router as never);
+const scopedOrigin = runtimeScopedOrigin();
+if (!scopedOrigin) void initDeepLinks(router as never);
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
 createRoot(root).render(
 	<StrictMode>
-		<QueryClientProvider client={queryClient}>
-			<DemoProvider>
-				<MetadataProvider>
-					<RouterProvider router={router} />
-				</MetadataProvider>
-			</DemoProvider>
-		</QueryClientProvider>
+		{scopedOrigin ? (
+			<ScopedWorkspace origin={scopedOrigin} />
+		) : (
+			<QueryClientProvider client={queryClient}>
+				<DemoProvider>
+					<MetadataProvider>
+						<RouterProvider router={router} />
+					</MetadataProvider>
+				</DemoProvider>
+			</QueryClientProvider>
+		)}
 	</StrictMode>,
 );
